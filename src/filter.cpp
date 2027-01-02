@@ -44,6 +44,7 @@
 // boost
 #include <boost/cstdint.hpp>
 // std
+#include <algorithm>
 #include <vector>
 
 using namespace boost;
@@ -58,24 +59,12 @@ ClassificationFilter::ClassificationFilter( std::vector<liblas::Classification> 
 
 bool ClassificationFilter::filter(const Point& p)
 {
-    Classification c = p.GetClassification();
-    
     // If the user gave us an empty set of classes to filter
     // we're going to return true regardless
-    bool output = true;
-    for (class_list_type::const_iterator it = m_classes.begin(); it != m_classes.end(); ++it) {
-        if (c == *it) {
-            if (GetType() == eInclusion) {
-                output = true;
-            } else {
-                output = false;
-            }
-            break;
-        } else {
-            output = false;
-        }
-    }
-    return output;
+    if (m_classes.empty()) return true;
+
+    bool const found = std::find(m_classes.begin(), m_classes.end(), p.GetClassification()) != m_classes.end();
+    return found == (GetType() == eInclusion);
 }
 
 BoundsFilter::BoundsFilter( double minx, double miny, double maxx, double maxy ) : FilterI(eInclusion)
@@ -94,7 +83,7 @@ BoundsFilter::BoundsFilter( Bounds<double> const& b) : FilterI(eInclusion)
 }
 bool BoundsFilter::filter(const Point& p)
 {
-    return bounds.contains(p);
+    return bounds.contains(p) == (GetType() == eInclusion);
     // lasinfo --extent 630000.00 4834500.00 46.83 630300 4834600.00 150.00 TO_core_las_zoom.las
     
     // lasinfo --minx 630000.00 --miny 4834500.00 --minz 46.83 --maxx 630300 --maxy 4834600.00 --maxz 150.00 TO_core_las_zoom.las
@@ -144,33 +133,18 @@ bool ReturnFilter::filter(const Point& p)
 {
 
     if (last_only) {
-        bool isLast = p.GetReturnNumber() == p.GetNumberOfReturns();
-        
+        bool const isLast = p.GetReturnNumber() == p.GetNumberOfReturns();
+
         // If the type is switched to eExclusion, we'll throw out all last returns.
-        if (GetType() == eExclusion)
-            isLast = false;
-        return isLast;
+        return isLast == (GetType() == eInclusion);
     }
-    
-    uint16_t r = p.GetReturnNumber();
-    
+
     // If the user gave us an empty set of returns to filter
     // we're going to return true regardless
-    bool output = true;
-    for (return_list_type::const_iterator it = m_returns.begin(); it != m_returns.end(); ++it) {
-        
-        if (r == *it) {
-            if (GetType() == eInclusion) {
-                output = true;
-            } else {
-                output = false;
-            }
-            break;
-        } else {
-            output = false;
-        }
-    }
-    return output;
+    if (m_returns.empty()) return true;
+
+    bool const found = std::find(m_returns.begin(), m_returns.end(), p.GetReturnNumber()) != m_returns.end();
+    return found == (GetType() == eInclusion);
 }
 
 ValidationFilter::ValidationFilter() :
@@ -184,16 +158,7 @@ ValidationFilter::ValidationFilter() :
 bool ValidationFilter::filter(const liblas::Point& p)
 {
 
-    bool output = false;
-    if (p.IsValid()){
-        if (GetType() == eInclusion) {
-            output = true;
-        } else {
-            output = false;
-        }    
-    }
-
-    return output;
+    return p.IsValid() == (GetType() == eInclusion);
 }
 
 

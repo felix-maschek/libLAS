@@ -484,7 +484,7 @@ std::vector<liblas::FilterPtr> GetFilters(po::variables_map vm, bool verbose)
 
     if (vm.count("drop-returns"))
     {
-        std::vector<boost::uint16_t> returns = vm["keep-returns"].as< std::vector<boost::uint16_t> >();
+        std::vector<boost::uint16_t> returns = vm["drop-returns"].as< std::vector<boost::uint16_t> >();
 
         if (verbose)
         {
